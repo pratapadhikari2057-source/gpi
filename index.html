@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ne"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>College Routine</title>
+<meta name="claude:search" content="A weekly class routine viewer for a polytechnic college covering Civil Engineering, Engineering 1st semester, Pharmacy, Diploma in Pharmacy and PCL General Medicine classes. Shows the current and next class with a live countdown, subjects, teachers and practical or lab tags, with a program picker, day tabs and a teacher-wise view. Looks like a simple timetable app.">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1c1c1a;--mu:#6b6a64;--ac:#1d6b57;--acbg:#dff1ea;--bd:#e3e1d9;--lab:#b45a1a;--labbg:#fbe9da;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161715;--card:#222320;--tx:#efeee8;--mu:#a3a199;--ac:#5fc4a5;--acbg:#1e3a31;--bd:#34352f;--lab:#f0a56c;--labbg:#3a2a1c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161715;--card:#222320;--tx:#efeee8;--mu:#a3a199;--ac:#5fc4a5;--acbg:#1e3a31;--bd:#34352f;--lab:#f0a56c;--labbg:#3a2a1c;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.4}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px}
+.row{display:flex;gap:8px;margin-bottom:12px}
+.seg{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-size:14px;cursor:pointer}
+.seg.on{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:600}
+.days .seg{padding:8px 0;font-size:13px}.days .seg.today{border-color:var(--ac);border-width:2px}
+.now{background:var(--acbg);border-radius:12px;padding:14px;margin-bottom:14px}
+.now b{display:block;font-size:17px}.now small{color:var(--mu)}
+.c{display:flex;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:8px}
+.c.cur{border:2px solid var(--ac)}.c.done{opacity:.5}
+.t{min-width:78px;font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}
+.t b{display:block;color:var(--tx);font-size:14px}
+.n{font-weight:600}.p{font-size:13px;color:var(--mu)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--labbg);color:var(--lab);margin-left:6px;font-weight:600}
+.brk{text-align:center;font-size:13px;color:var(--mu);padding:6px}
+.free{text-align:center;color:var(--mu);padding:24px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}.chips .seg{flex:none;padding:8px 12px;font-size:13px;white-space:nowrap}
+.sm{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--acbg);color:var(--ac);margin-left:6px;font-weight:600}
+h3.dh{font-size:15px;color:var(--mu);margin:14px 0 8px}
+</style></head><body><main>
+<h1>📚 College Routine</h1>
+<div class="row" id="mode"></div><div class="chips" id="tch"></div><div class="chips" id="sem"></div>
+<div class="row days" id="days"></div>
+<div id="now"></div><div id="list"></div>
+</main>
+<script>
+// entry: [start,end,subject,teacher,isPractical]
+const c=(a,b,n,p)=>[a,b,n,p];
+const NM={"A.A.":"Anil Adhikari","S.A.":"Saroj Adhikari","S.C.":"Saroj Chalise","A.P.":"Anil Pangeni","K.D.":"Krishna Dhital"};
+const T=(sl,rows)=>{const o={};rows.forEach((r,i)=>{let k=0;o[i+1]=r.map(x=>{const n=x[2]||1,e=[sl[k][0],sl[k+n-1][1],x[0],x[1].split(" + ").map(t=>NM[t]||t).join(" + ")];if(x[3])e.push(1);k+=n;return e})});return o};
+const M4=[["10:15","11:05"],["11:05","11:55"],["11:55","12:45"],["12:45","13:35"]];
+const A1=[...M4,["14:10","15:05"],["15:05","15:55"],["15:55","16:45"]];
+const A2=[...M4,["13:35","14:20"],["15:00","15:50"],["15:50","16:40"]];
+const A3=[...M4,["13:35","14:20"],["15:00","15:50"]];
+const A4=[...M4,["14:10","15:00"],["15:00","15:50"],["15:50","16:40"]];
+const A5=[...M4,["14:10","15:00"],["15:00","16:00"]];
+const AT="Anjana Timsina",RG="Roshani Ghimire",SS="Dr. Suman Subedi",SRP="Salikram Poudel",GB="Ganesh Bastola",AA="Anil Adhikari",SO="Sandip Ojha",SP="Srijana Poudel",AD="Arjun Dhital";
+const pc2=(last)=>[c("Environmental Health",AT),c("Health Education",RG),c("BMP",AT),c("Medicine-I",SS),c("Surgery-I",SS),c("PHC",RG),last];
+const pc2b=(last)=>[c("Environmental Health",AT),c("Health Education",RG),c("Pharmacology and Pharmacy",SRP),c("Medicine-I",SS),c("Surgery-I",SS),c("PHC",RG),last];
+const pc3a=[c("Health Management",RG),c("Medicine-II",SS),c("Surgery-II",SS),c("Epidemiology",AT),c("Community Diagnosis",RG,1,1),c("Epidemiology",AT)];
+const pc3b=[c("Health Management",RG),c("Medicine-II",SS),c("Surgery-II",SS),c("Epidemiology",AT,2),c("Medicine-II Practical",AT,1,1)];
+const dm=[c("Pharmacology I",SRP),c("Pharmaceutics I",SP),c("Pharmacotherapeutics I",SO),c("Public Health Pharmacy",RG)];
+const dp3=[c("Pharmaceutical Chemistry II",AA),c("Pharmacotherapeutics II",SO),c("Hospital & Clinical Pharmacy",SP),c("Pharm. Jurisprudence & Community Pharmacy Practice",SRP),c("Pharmaceutics II",AD),c("Pharmacology II",SRP)];
+const S={
+"Civil 3rd Sem":{
+1:[["10:15","11:05","Engineering Materials","Sandip Timilsina"],["11:05","11:55","Fluid Mechanics & Hydraulics","Prabesh Bhandari"],["11:55","13:35","Surveying I Practical","Anil Pangeni + Biwas Bhandari",1],["14:10","15:00","Surveying-I","Anil Pangeni"],["15:00","15:50","Building Construction","Pratap Adhikari"],["15:50","16:45","Workshop Practice II Practical (Part I)","Sandip Timilsina + Biwas Bhandari",1]],
+2:[["10:15","11:05","Engineering Materials","Sandip Timilsina"],["11:05","11:55","Fluid Mechanics & Hydraulics","Prabesh Bhandari"],["11:55","13:35","Surveying I Practical","Anil Pangeni + Biwas Bhandari",1],["14:10","15:00","Surveying-I","Anil Pangeni"],["15:00","15:50","Building Construction","Pratap Adhikari"],["15:50","16:45","Workshop Practice II Practical (Part II & III)","Pratap Adhikari",1]],
+3:[["10:15","11:05","Engineering Materials","Sandip Timilsina"],["11:05","11:55","Fluid Mechanics & Hydraulics","Prabesh Bhandari"],["11:55","13:35","Engineering Mathematics III","Sandesh Adhikari"],["14:10","15:00","Surveying-I","Anil Pangeni"],["15:00","15:50","Building Construction","Biwas Bhandari"],["15:50","16:45","Workshop Practice II Practical (Part II & III)","Sandip Timilsina + Pratap Adhikari",1]],
+4:[["10:15","11:55","Engineering Mathematics III","Sandesh Adhikari"],["11:55","13:35","Building Construction Lab","Sandip Timilsina + Pratap Adhikari",1],["14:10","15:00","Building Construction","Biwas Bhandari"],["15:00","15:50","Workshop Practice II Lecture","Pratap Adhikari"],["15:50","16:45","Workshop Practice II Practical (Part II & III)","Sandip Timilsina + Pratap Adhikari",1]],
+5:[["10:15","11:05","Engineering Materials","Sandip Timilsina"],["11:05","11:55","Fluid Mechanics & Hydraulics","Prabesh Bhandari"],["11:55","13:35","Fluid Mechanics Lab / Eng. Material Lab","Sandip Timilsina + Pratap Adhikari",1],["14:10","15:00","Engineering Mathematics III","Sandesh Adhikari"],["15:00","15:50","Workshop Practice II Lecture","Pratap Adhikari"],["15:50","16:45","Workshop Practice II Practical (Part II & III)","Sandip Timilsina + Pratap Adhikari",1]]},
+"Civil 5th Sem":{
+1:[["10:15","11:05","Design of RC Structure","Prabesh Bhandari"],["11:05","11:55","Surveying-III","Anil Pangeni"],["11:55","12:45","Design of Timber & Steel Structure","Prabesh Bhandari"],["12:45","13:35","Sanitary Engineering","Pratap Adhikari"],["14:10","15:00","Estimating and Costing II","Sandip Timilsina"],["15:00","15:50","Construction Management","Anil Pangeni"],["15:50","16:45","Surveying-III Practical","Anil Pangeni + Pratap Adhikari",1]],
+2:[["10:15","11:05","Design of RC Structure","Prabesh Bhandari"],["11:05","11:55","Surveying-III","Anil Pangeni"],["11:55","12:45","Design of Timber & Steel Structure","Prabesh Bhandari"],["12:45","13:35","Sanitary Engineering","Pratap Adhikari"],["14:10","15:00","Transportation Engineering I","Sandip Timilsina"],["15:00","15:50","Construction Management","Anil Pangeni"],["15:50","16:45","Transportation Engineering I Lab","Sandip Timilsina + Biwas Bhandari",1]],
+3:[["10:15","11:05","Design of RC Structure","Prabesh Bhandari"],["11:05","11:55","Surveying-III","Anil Pangeni"],["11:55","12:45","Design of Timber & Steel Structure","Prabesh Bhandari"],["12:45","13:35","Sanitary Engineering","Pratap Adhikari"],["14:10","15:00","Transportation Engineering I","Sandip Timilsina"],["15:00","15:50","Construction Management","Anil Pangeni"],["15:50","16:45","Design of RC Structure Lab","Prabesh Bhandari + Biwas Bhandari",1]],
+4:[["10:15","11:05","Design of RC Structure","Prabesh Bhandari"],["11:05","11:55","Transportation Engineering I","Sandip Timilsina"],["11:55","13:35","Design of Timber & Steel Structure","Prabesh Bhandari"],["14:10","15:50","Estimating and Costing II","Sandip Timilsina"],["15:50","16:45","Surveying-III Practical","Anil Pangeni + Biwas Bhandari",1]],
+5:[["10:15","11:05","Construction Management","Anil Pangeni"],["11:05","11:55","Transportation Engineering I","Sandip Timilsina"],["11:55","12:45","Design of Timber & Steel Structure","Prabesh Bhandari"],["12:45","13:35","Design of RC Structure","Prabesh Bhandari"],["14:10","15:50","Estimating and Costing II","Sandip Timilsina"],["15:50","16:45","Surveying-III Practical","Anil Pangeni + Biwas Bhandari",1]]},
+"Eng 1st Sem":T(A1,[
+[c("Mathematics","S.A.",2),c("Chemistry","S.P.",2),c("Engineering Drawing I","B.B. + S.C.",2),c("English","S.A.")],
+[c("Mathematics","S.A.",2),c("Physics (Heat & TD)","S.C.",2),c("Engineering Drawing I","B.B. + S.C.",2),c("English","S.A.")],
+[c("Mathematics","S.A.",2),c("Physics / Chemistry Practical","S.P. + S.A.",2,1),c("Chemistry","S.P."),c("Physics","S.A."),c("Nepali","S.B.P.")],
+[c("Computer","S.C.",2),c("Chemistry","S.P.",2),c("Physics","K.D."),c("Physics","S.A."),c("Nepali","S.B.P.")],
+[c("Physics","K.D."),c("English","S.A."),c("Mathematics","S.A.",2),c("Computer","S.C.",2),c("Nepali","S.B.P.")]]),
+"Pharmacy 1st Yr":T(A1,[
+[c("Physics","S.A."),c("Anatomy & Physiology","A.A."),c("Physics / Zoology Practical","S.A. + S.S.",2,1),c("Zoology","S.S."),c("English","S.A."),c("Mathematics","K.D.")],
+[c("Physics","S.A."),c("Anatomy & Physiology","A.A."),c("Chemistry / Botany Practical","S.P. + S.S.",2,1),c("Zoology","S.S."),c("English","S.A."),c("Social Studies","A.P.")],
+[c("Physics","S.A."),c("Zoology","S.S."),c("Mathematics","K.D.",2),c("Botany","S.S."),c("Nepali","S.B.P."),c("Social Studies","A.P.")],
+[c("Chemistry","S.P.",2),c("Mathematics","S.A.",2),c("Botany","S.S."),c("Nepali","S.B.P."),c("Physics","S.A.")],
+[c("Chemistry","S.P.",2),c("Physics","S.A."),c("Anatomy & Physiology","A.A."),c("Botany","S.S."),c("Nepali","S.B.P."),c("Social Studies","A.P.")]]),
+"PCL GM 1st Yr":T(A1,[
+[c("Chemistry","S.P.",2),c("Mathematics","S.A.",2),c("English","S.A."),c("Physics","S.A."),c("Nepali","S.B.P.")],
+[c("Chemistry","S.P.",2),c("Mathematics","K.D.",2),c("English","S.A."),c("Nepali","S.B.P.",2)],
+[c("Botany","S.S."),c("Anatomy & Physiology","A.A."),c("Physics","S.A.",2),c("Mathematics","K.D."),c("Zoology","S.S."),c("Botany","S.S.")],
+[c("Physics","S.A."),c("Anatomy & Physiology","A.A."),c("Physics / Zoology Practical","S.A. + S.S.",2,1),c("Social Studies","A.P."),c("Zoology","S.S."),c("Botany","S.S.")],
+[c("Physics","S.A."),c("Anatomy & Physiology","A.A."),c("Chemistry / Botany Practical","S.P. + S.S.",2,1),c("Social Studies","A.P."),c("Zoology","S.S."),c("Botany","S.S.")]]),
+"PCL GM 2nd Yr":T(A2,[pc2(c("Pharmacology and Pharmacy",SRP)),pc2(c("Pharmacology and Pharmacy",SRP)),pc2(c("Clinical Pathology",GB)),pc2b(c("Clinical Pathology",GB)),pc2b(c("Clinical Pathology",GB))].map(r=>[r[0],r[1],r[2],r[3],r[4],c("PHC",RG),r[6]]).map(r=>r)),
+"PCL GM 3rd Yr":T(A3,[pc3a,pc3a,pc3b,pc3b,pc3b]),
+"D.Pharm 2nd Yr":T(A4,[
+[...dm,c("Pharmacognosy",AA),c("Pharmaceutical Chemistry I",AA),c("Pharmaceutical Management",AT)],
+[...dm,c("Pharmacognosy",AA),c("Pharmaceutical Chemistry I",AA),c("Pharmaceutical Management",AT)],
+[...dm,c("Pharmacognosy",AA),c("Biochemistry & Microbiology",GB),c("Pharmaceutical Chemistry I",AA)],
+[...dm,c("Pharmacognosy",AA),c("Biochemistry & Microbiology",GB),c("Pharmaceutical Chemistry I",AA)],
+[...dm,c("Biochemistry & Microbiology",GB,2),c("Pharmaceutical Chemistry I",AA)]]),
+"D.Pharm 3rd Yr":T(A5,[dp3,dp3,dp3,dp3,dp3])
+};
+const DN=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],SH=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const m=t=>{const[a,b]=t.split(":");return+a*60+ +b};
+const f=t=>{let[h,mi]=t.split(":");h=+h;return(h>12?h-12:h)+":"+mi};
+let sem="Civil 5th Sem",day=new Date().getDay();
+try{const v=localStorage.getItem("sem");if(v&&S[v])sem=v}catch(e){}
+const real=day;if(day<1||day>5)day=1;
+let mode="sem",tch="Pratap Adhikari",tday=0;try{mode=localStorage.getItem("mode")||mode;tch=localStorage.getItem("tch")||tch}catch(e){}
+const TL=(()=>{const s=new Set();for(const k in S)for(const d in S[k])S[k][d].forEach(x=>x[3].split(" + ").forEach(n=>s.add(n)));const a=[...s].filter(n=>n!="Pratap Adhikari").sort();return["Pratap Adhikari",...a]})();
+if(!TL.includes(tch))tch=TL[0];
+function brk(prev,x){const g=m(x[0])-m(prev[1]);return g>=30?`<div class="brk">☕ Break ${f(prev[1])} – ${f(x[0])}</div>`:""}
+function render(){
+ document.getElementById("mode").innerHTML=[["sem","Class anusar"],["tch","Teacher anusar"]].map(([k,l])=>`<button class="seg ${k==mode?"on":""}" onclick="mode='${k}';try{localStorage.setItem('mode',mode)}catch(e){};render()">${l}</button>`).join("");
+ if(mode=="tch"){renderT();return}
+ document.getElementById("tch").innerHTML="";
+ document.getElementById("sem").innerHTML=Object.keys(S).map(s=>`<button class="seg ${s==sem?"on":""}" data-k="${s}" onclick="sem=this.dataset.k;try{localStorage.setItem('sem',sem)}catch(e){};render()">${s}</button>`).join("");
+ document.getElementById("days").innerHTML=[1,2,3,4,5].map(d=>`<button class="seg ${d==day?"on":""} ${d==real?"today":""}" onclick="day=${d};render()">${SH[d]}</button>`).join("");
+ const n=new Date(),nm=n.getHours()*60+n.getMinutes(),isT=day==real,L=S[sem][day];
+ let nowH="",html="";
+ if(isT){
+  const cur=L.find(x=>nm>=m(x[0])&&nm<m(x[1])),nxt=L.find(x=>m(x[0])>nm);
+  if(cur)nowH=`<div class="now"><small>Hijo ahile / Now</small><b>${cur[2]}</b><small>${cur[3]} · ${m(cur[1])-nm} min baaki</small></div>`;
+  else if(nxt)nowH=`<div class="now"><small>Next class</small><b>${nxt[2]}</b><small>${f(nxt[0])} baje · ${m(nxt[0])-nm} min pachi · ${nxt[3]}</small></div>`;
+  else nowH=`<div class="now"><b>Aaja ko class sakiyo 🎉</b></div>`;
+ }else if(real<1||real>5)nowH=`<div class="now"><small>Aaja ${DN[real]} — class chhaina. Tala ${DN[day]} ko routine dekhaeko.</small></div>`;
+ L.forEach((x,i)=>{
+  if(i>0)html+=brk(L[i-1],x);
+  const cu=isT&&nm>=m(x[0])&&nm<m(x[1]),d=isT&&nm>=m(x[1]);
+  html+=`<div class="c ${cu?"cur":""} ${d?"done":""}"><div class="t"><b>${f(x[0])}</b>${f(x[1])}</div><div><div class="n">${x[2]}${x[4]?'<span class="tag">Practical/Lab</span>':""}</div><div class="p">${x[3]}</div></div></div>`;
+ });
+ document.getElementById("now").innerHTML=nowH;document.getElementById("list").innerHTML=`<h2 style="font-size:15px;color:var(--mu);margin:0 0 8px">${sem} · ${DN[day]}${day==real?" (Aaja)":""}</h2>`+html;
+}
+function renderT(){
+ document.getElementById("sem").innerHTML="";
+ document.getElementById("tch").innerHTML=TL.map(n=>`<button class="seg ${n==tch?"on":""}" data-n="${n}" onclick="tch=this.dataset.n;try{localStorage.setItem('tch',tch)}catch(e){};render()">${n}</button>`).join("");
+ document.getElementById("days").innerHTML=[0,1,2,3,4,5].map(d=>`<button class="seg ${d==tday?"on":""} ${d&&d==real?"today":""}" onclick="tday=${d};render()">${d?SH[d]:"All"}</button>`).join("");
+ const n=new Date(),nm=n.getHours()*60+n.getMinutes();
+ const get=d=>{const r=[];for(const s in S)S[s][d].forEach(x=>{if(x[3].split(" + ").includes(tch))r.push({s,x})});return r.sort((a,b)=>m(a.x[0])-m(b.x[0]))};
+ let html="";
+ (tday?[tday]:[1,2,3,4,5]).forEach(d=>{
+  const L=get(d),isT=d==real;
+  html+=`<h3 class="dh">${DN[d]}${isT?" (Aaja)":""} · ${L.length} class</h3>`;
+  if(!L.length)html+=`<div class="free">Free 🎉</div>`;
+  L.forEach(({s,x})=>{const cu=isT&&nm>=m(x[0])&&nm<m(x[1]),dn=isT&&nm>=m(x[1]),co=x[3].split(" + ").filter(t=>t!=tch).join(", ");
+   html+=`<div class="c ${cu?"cur":""} ${dn?"done":""}"><div class="t"><b>${f(x[0])}</b>${f(x[1])}</div><div><div class="n">${x[2]}<span class="sm">${s}</span>${x[4]?'<span class="tag">Practical/Lab</span>':""}</div>${co?`<div class="p">Sangai: ${co}</div>`:""}</div></div>`});
+ });
+ document.getElementById("now").innerHTML="";
+ document.getElementById("list").innerHTML=html;
+}
+render();setInterval(render,30000);
+</script></body></html>
