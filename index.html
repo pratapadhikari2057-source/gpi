@@ -2,7 +2,7 @@
 <html lang="ne"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>College Routine</title>
-<meta name="claude:search" content="A weekly class routine viewer for a polytechnic college covering Civil Engineering, Engineering 1st semester, Pharmacy, Diploma in Pharmacy and PCL General Medicine classes. Shows the current and next class with a live countdown, subjects, teachers and practical or lab tags, with a program picker, day tabs and a teacher-wise view. Looks like a simple timetable app.">
+<meta name="claude:search" content="A weekly class routine viewer for a polytechnic college covering Civil Engineering, Engineering 1st semester, Pharmacy, Diploma in Pharmacy and PCL General Medicine classes. Shows the current and next class with a live countdown, subjects, teachers and practical or lab tags, with faculty-wise free-teacher lists, a program picker, day tabs and a teacher-wise view. Looks like a simple timetable app.">
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--tx:#1c1c1a;--mu:#6b6a64;--ac:#1d6b57;--acbg:#dff1ea;--bd:#e3e1d9;--lab:#b45a1a;--labbg:#fbe9da;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161715;--card:#222320;--tx:#efeee8;--mu:#a3a199;--ac:#5fc4a5;--acbg:#1e3a31;--bd:#34352f;--lab:#f0a56c;--labbg:#3a2a1c;color-scheme:dark}}
@@ -23,6 +23,7 @@ h1{font-size:20px;margin:4px 0 12px}
 .t b{display:block;color:var(--tx);font-size:14px}
 .n{font-weight:600}.p{font-size:13px;color:var(--mu)}
 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--labbg);color:var(--lab);margin-left:6px;font-weight:600}
+.c>div:nth-child(2){flex:1;min-width:0}.fr{width:34%;flex:none;border-left:1px solid var(--bd);padding-left:8px;font-size:12px;color:var(--mu)}.fr b{display:block;color:var(--ac)}
 .brk{text-align:center;font-size:13px;color:var(--mu);padding:6px}
 .free{text-align:center;color:var(--mu);padding:24px}
 .chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}.chips .seg{flex:none;padding:8px 12px;font-size:13px;white-space:nowrap}
@@ -37,8 +38,8 @@ h3.dh{font-size:15px;color:var(--mu);margin:14px 0 8px}
 <script>
 // entry: [start,end,subject,teacher,isPractical]
 const c=(a,b,n,p)=>[a,b,n,p];
-const NM={"A.A.":"Anil Adhikari","S.A.":"Saroj Adhikari","S.C.":"Saroj Chalise","A.P.":"Anil Pangeni","K.D.":"Krishna Dhital"};
-const T=(sl,rows)=>{const o={};rows.forEach((r,i)=>{let k=0;o[i+1]=r.map(x=>{const n=x[2]||1,e=[sl[k][0],sl[k+n-1][1],x[0],x[1].split(" + ").map(t=>NM[t]||t).join(" + ")];if(x[3])e.push(1);k+=n;return e})});return o};
+const NM={"B.B.":"Biwas Bhandari","A.A.":"Anil Adhikari","S.B.P.":"Sanjeev Babu Poudel","S.S.":"Sharmila Sigdel","S.C.":"Saroj Chalise","A.P.":"Anil Pangeni","K.D.":"Krishna Dhital"};
+const T=(sl,rows)=>{const o={};rows.forEach((r,i)=>{let k=0;o[i+1]=r.map(x=>{const n=x[2]||1,e=[sl[k][0],sl[k+n-1][1],x[0],x[1].split(" + ").map(t=>t=="S.A."?(/Math/.test(x[0])?"Sandesh Adhikari":/English/.test(x[0])?"Smita Adhikari":"Saroj Adhikari"):NM[t]||t).join(" + ")];if(x[3])e.push(1);k+=n;return e})});return o};
 const M4=[["10:15","11:05"],["11:05","11:55"],["11:55","12:45"],["12:45","13:35"]];
 const A1=[...M4,["14:10","15:05"],["15:05","15:55"],["15:55","16:45"]];
 const A2=[...M4,["13:35","14:20"],["15:00","15:50"],["15:50","16:40"]];
@@ -102,12 +103,16 @@ const real=day;if(day<1||day>5)day=1;
 let mode="sem",tch="Pratap Adhikari",tday=0;try{mode=localStorage.getItem("mode")||mode;tch=localStorage.getItem("tch")||tch}catch(e){}
 const TL=(()=>{const s=new Set();for(const k in S)for(const d in S[k])S[k][d].forEach(x=>x[3].split(" + ").forEach(n=>s.add(n)));const a=[...s].filter(n=>n!="Pratap Adhikari").sort();return["Pratap Adhikari",...a]})();
 if(!TL.includes(tch))tch=TL[0];
+const isEng=k=>/^(Civil|Eng)/.test(k);
+const ENGT=["Sandip Timilsina","Biwas Bhandari","Anil Pangeni","Pratap Adhikari","Saroj Chalise","Krishna Dhital"];
+const OTHT=["Salikram Poudel","Anjana Timsina","Anil Adhikari","Roshani Ghimire","Sharmila Sigdel","Saroj Adhikari"];
+function freeT(d,a,b){const busy=new Set();for(const k in S)S[k][d].forEach(x=>{if(m(x[0])<b&&m(x[1])>a)x[3].split(" + ").forEach(n=>busy.add(n))});return (isEng(sem)?ENGT:OTHT).filter(n=>!busy.has(n))}
 function brk(prev,x){const g=m(x[0])-m(prev[1]);return g>=30?`<div class="brk">☕ Break ${f(prev[1])} – ${f(x[0])}</div>`:""}
 function render(){
  document.getElementById("mode").innerHTML=[["sem","Class anusar"],["tch","Teacher anusar"]].map(([k,l])=>`<button class="seg ${k==mode?"on":""}" onclick="mode='${k}';try{localStorage.setItem('mode',mode)}catch(e){};render()">${l}</button>`).join("");
  if(mode=="tch"){renderT();return}
  document.getElementById("tch").innerHTML="";
- document.getElementById("sem").innerHTML=Object.keys(S).map(s=>`<button class="seg ${s==sem?"on":""}" data-k="${s}" onclick="sem=this.dataset.k;try{localStorage.setItem('sem',sem)}catch(e){};render()">${s}</button>`).join("");
+ document.getElementById("sem").innerHTML=Object.keys(S).sort((a,b)=>isEng(a)-isEng(b)).map(s=>`<button class="seg ${s==sem?"on":""}" data-k="${s}" onclick="sem=this.dataset.k;try{localStorage.setItem('sem',sem)}catch(e){};render()">${s}</button>`).join("");
  document.getElementById("days").innerHTML=[1,2,3,4,5].map(d=>`<button class="seg ${d==day?"on":""} ${d==real?"today":""}" onclick="day=${d};render()">${SH[d]}</button>`).join("");
  const n=new Date(),nm=n.getHours()*60+n.getMinutes(),isT=day==real,L=S[sem][day];
  let nowH="",html="";
@@ -120,8 +125,9 @@ function render(){
  L.forEach((x,i)=>{
   if(i>0)html+=brk(L[i-1],x);
   const cu=isT&&nm>=m(x[0])&&nm<m(x[1]),d=isT&&nm>=m(x[1]);
-  html+=`<div class="c ${cu?"cur":""} ${d?"done":""}"><div class="t"><b>${f(x[0])}</b>${f(x[1])}</div><div><div class="n">${x[2]}${x[4]?'<span class="tag">Practical/Lab</span>':""}</div><div class="p">${x[3]}</div></div></div>`;
+  html+=`<div class="c ${cu?"cur":""} ${d?"done":""}"><div class="t"><b>${f(x[0])}</b>${f(x[1])}</div><div><div class="n">${x[2]}${x[4]?'<span class="tag">Practical/Lab</span>':""}</div><div class="p">${x[3]}</div></div><div class="fr"><b>Free teacher</b>${freeT(day,m(x[0]),m(x[1])).join("<br>")||"Kohi chhaina"}</div></div>`;
  });
+ if(isT)nowH+=`<div class="c"><div class="p"><b>Aile free teacher:</b> ${freeT(day,nm,nm+1).join(", ")||"Kohi chhaina"}</div></div>`;
  document.getElementById("now").innerHTML=nowH;document.getElementById("list").innerHTML=`<h2 style="font-size:15px;color:var(--mu);margin:0 0 8px">${sem} · ${DN[day]}${day==real?" (Aaja)":""}</h2>`+html;
 }
 function renderT(){
